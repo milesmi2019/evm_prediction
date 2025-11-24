@@ -1,0 +1,177 @@
+run mock test step
+1. enable mock
+2. select tx test
+3. add test case
+4. run tests
+
+
+### AI Retest（AI驱动的重试机制）使用指南
+
+AI Retest 是结合LLM分析失败原因后，智能调整测试参数并自动重试的功能。以下是具体使用方法和集成示例：
+
+
+### 一、核心原理
+1. **失败分析**：测试失败后，LLM分析根因（如“EVM过高可能是功率设置不当”）
+2. **参数调整**：根据分析结果自动修改测试参数（如降低功率、调整调制方式）
+3. **智能重试**：使用优化参数重新执行测试，提高通过率
+
+
+### 二、使用步骤
+
+#### 1. 启用AI Retest配置
+在 `config.ini` 中添加：
+```ini
+[AI_RETEST]
+enabled = True          # 启用AI重试
+max_ai_retries = 2      # AI驱动的最大重试次数
+confidence_threshold = 0.7  # LLM分析置信度阈值（0-1）
+```
+
+#### 2. 集成AI Retest到测试策略
+修改 `test_strategy.py` 的 `run()` 方法，添加AI参数调整逻辑：
+```python
+def run(self, params):
+    self.mock_enabled = params.get("mock_mode", self.mock_enabled)
+    retry_count = 0
+    ai_retry_count = 0
+    final_result = None
+    current_params = params.copy()  # 跟踪当前参数
+
+    while retry_count <= self.max_retries:
+        try:
+            self._setup()
+            result = self._execute_test(current_params)
+            result = self._complete_result_fields(result, retry_count)
+
+            if result["status"] == "PASS":
+                final_result = result
+                break
+            else:
+                retry_count += 1
+                # AI Retest逻辑：仅在启用且常规重试失败后触发
+                if (self.config.getboolean("AI_RETEST", "enabled") and
+                    ai_retry_count < self.config.getint("AI_RETEST", "max_ai_retries")):
+
+                    ai_retry_count += 1
+                    self.logger.info(f"触发AI重试（第{ai_retry_count}次）...")
+                    # 调用LLM分析并调整参数
+                    current_params = self._ai_adjust_params(result, current_params)
+                    self.logger.info(f"AI优化参数: {current_params}")
+                else:
+                    self.logger.warning(f"测试失败（第{retry_count}/{self.max_retries}次重试）")
+
+                time.sleep(self.retry_delay)
+        except Exception as e:
+            retry_count += 1
+            self.logger.error(f"测试异常（第{retry_count}/{self.max_retries}次重试）: {str(e)}")
+            time.sleep(self.retry_delay)
+        finally:
+            self._cleanup()
+
+    if not final_result or final_result["status"] == "FAIL":
+        final_result = self._handle_final_failure(result, retry_count)
+    return final_result
+```
+
+#### 3. 实现AI参数调整方法
+在 `BaseTest` 类中添加 `_ai_adjust_params` 方法：
+```python
+def _ai_adjust_params(self, failed_result, current_params):
+    """根据LLM分析结果调整测试参数"""
+    # 获取LLM分析结果
+    analysis = self.llm_service.analyze_failure(failed_result)
+
+    # 提取关键建议（可通过prompt让LLM返回结构化JSON）
+    adjusted_params = current_params.copy()
+
+    # 示例：针对TX测试的参数调整规则
+    if failed_result["test_type"] == "TX":
+        if "EVM过高" in analysis or "功率放大器失真" in analysis:
+            # 降低输出功率或调整调制方式
+            adjusted_params["power"] = current_params.get("power", 24.0) - 1.0
+            adjusted_params["mod_type"] = "QPSK"  # 切换更简单的调制方式
+
+        if "ACLR" in analysis or "邻道泄漏" in analysis:
+            # 降低功率或调整滤波器
+            adjusted_params["power"] = current_params.get("power", 24.0) - 0.5
+
+    # 示例：针对RX测试的参数调整
+    elif failed_result["test_type"] == "RX":
+        if "灵敏度" in analysis or "BER过高" in analysis:
+            # 提高输入功率
+            adjusted_params["input_power"] = current_params.get("input_power", -110) + 2.0
+
+    return adjusted_params
+```
+
+#### 4. 优化LLM提示词（结构化输出）
+修改 `llm_service.py` 的 `_build_prompt` 方法，让LLM返回可解析的JSON：
+```python
+def _build_prompt(self, test_result):
+    return f"""
+    分析以下测试失败原因，并返回JSON格式：
+    {{
+        "root_cause": "1句话描述根本原因",
+        "adjust_params": {{
+            "param1": "建议值",
+            "param2": "建议值"
+        }},
+        "confidence": 0-1的置信度分数
+    }}
+
+    测试详情:
+    - 类型: {test_result['test_type']}
+    - 参数: {test_result}
+    - 失败原因: 状态={test_result['status']}
+    """
+```
+
+#### 5. 解析LLM返回的结构化数据
+在 `_ai_adjust_params` 中解析JSON：
+```python
+import json
+
+def _ai_adjust_params(self, failed_result, current_params):
+    analysis = self.llm_service.analyze_failure(failed_result)
+    try:
+        # 提取JSON部分（假设LLM返回包含```json```包裹的内容）
+        json_start = analysis.find("```json") + len("```json")
+        json_end = analysis.find("```", json_start)
+        ai_result = json.loads(analysis[json_start:json_end].strip())
+
+        # 检查置信度
+        if ai_result.get("confidence", 0) < self.config.getfloat("AI_RETEST", "confidence_threshold"):
+            self.logger.warning("AI分析置信度不足，使用默认重试策略")
+            return current_params
+
+        # 应用参数调整
+        adjusted_params = current_params.copy()
+        adjusted_params.update(ai_result.get("adjust_params", {}))
+        return adjusted_params
+    except Exception as e:
+        self.logger.error(f"解析AI结果失败: {str(e)}")
+        return current_params
+```
+
+
+### 三、使用场景与示例
+#### 1. TX测试EVM失败的AI重试
+- 原始参数：功率24dBm，调制方式16QAM
+- LLM分析：“EVM过高（6.8%）可能是16QAM调制复杂导致，建议降低功率或切换QPSK”
+- AI调整：功率23dBm，调制方式QPSK
+- 重试结果：EVM降至4.2%，测试通过
+
+#### 2. RX测试灵敏度失败的AI重试
+- 原始参数：输入功率-110dBm
+- LLM分析：“灵敏度-102dBm未达标，建议提高输入功率2dB”
+- AI调整：输入功率-108dBm
+- 重试结果：灵敏度-107dBm，测试通过
+
+
+### 四、注意事项
+1. **置信度控制**：通过 `confidence_threshold` 过滤低质量的AI建议，避免无效调整
+2. **参数边界**：添加参数范围检查（如功率不低于20dBm），防止AI调整出无效参数
+3. **日志记录**：详细记录AI调整过程，便于后续分析优化
+4. **Mock模式兼容**：在Mock模式下可预设AI调整规则，无需真实LLM调用
+
+通过以上配置，即可实现AI驱动的智能重试，大幅提高复杂测试场景的通过率。

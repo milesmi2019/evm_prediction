@@ -1,0 +1,40 @@
+2025-11-24 06:01:29 - WARNING - not supported modelgpt-4.1-nano，auto use gpt-3.5-turbo
+2025-11-24 06:01:29 - INFO - Connected to N5182B at GPIB0::18::INSTR
+2025-11-24 06:01:29 - INFO - Connected to N9020B at GPIB0::19::INSTR
+2025-11-24 06:01:29 - INFO - Connected to E4416A at GPIB0::20::INSTR
+2025-11-24 06:01:31 - WARNING - not supported modelgpt-4.1-nano，auto use gpt-3.5-turbo
+2025-11-24 06:01:31 - INFO - Connected to N5182B at GPIB0::18::INSTR
+2025-11-24 06:01:31 - INFO - Connected to N9020B at GPIB0::19::INSTR
+2025-11-24 06:01:31 - INFO - Connected to E4416A at GPIB0::20::INSTR
+2025-11-24 06:01:33 - WARNING - not supported modelgpt-4.1-nano，auto use gpt-3.5-turbo
+2025-11-24 06:01:33 - INFO - Connected to N5182B at GPIB0::18::INSTR
+2025-11-24 06:01:33 - INFO - Connected to N9020B at GPIB0::19::INSTR
+2025-11-24 06:01:33 - INFO - Connected to E4416A at GPIB0::20::INSTR
+2025-11-24 06:03:14 - INFO - Mock test mode enabled
+2025-11-24 06:03:19 - INFO - RRU Test Info: {'serial_no': 10000, 'product_type': 'blade20_35', 'fronthaul_type': 'CPRI10G', 'order_no': 1000, 'comment': ''}
+2025-11-24 06:03:19 - INFO - start TX testing（Mock mode: True）
+2025-11-24 06:03:19 - WARNING - test failed(No.1/2 times)
+2025-11-24 06:03:22 - INFO - Test clear completed（Mock mode: True）
+2025-11-24 06:03:22 - INFO - start TX testing（Mock mode: True）
+2025-11-24 06:03:22 - WARNING - test failed(No.2/2 times)
+2025-11-24 06:03:25 - INFO - Test clear completed（Mock mode: True）
+2025-11-24 06:03:25 - INFO - start TX testing（Mock mode: True）
+2025-11-24 06:03:25 - WARNING - test failed(No.3/2 times)
+2025-11-24 06:03:31 - INFO - Test clear completed（Mock mode: True）
+2025-11-24 06:03:35 - INFO - LLM analysis result:
+{
+    "root_cause": "The test failed due to the status being marked as FAIL.",
+    "adjust_params": {
+        "param1": "Check the test parameters and ensure they are correctly set.",
+        "param2": "Verify the test environment and equipment for any issues."
+    },
+    "confidence": 0.8
+}
+2025-11-24 06:03:35 - ERROR - failure ,result: {'retries_used': 3, 'timestamp': '2025-11-24T06:03:25.226217', 'mock_mode': 'True', 'serial_no': 'MOCK_SN12345', 'product_type': 'blade20_35', 'test_type': 'TX', 'freq': 3500000000, 'power': 24.0, 'mod_type': 'QPSK', 'evm': 6.8, 'aclr_plus1': -38, 'aclr_minus1': -35, 'ccdf': 0.08, 'evm_image_path': 'evm_images\\mock_evm.png', 'status': 'FAIL', 'llm_analysis': '{\n    "root_cause": "The test failed due to the status being marked as FAIL.",\n    "adjust_params": {\n        "param1": "Check the test parameters and ensure they are correctly set.",\n        "param2": "Verify the test environment and equipment for any issues."\n    },\n    "confidence": 0.8\n}'}
+Test TX FAIL
+{'retries_used': 3, 'timestamp': '2025-11-24T06:03:25.226217', 'mock_mode': 'True', 'serial_no': 10000, 'product_type': 'blade20_35', 'test_type': 'TX', 'freq': 3500000000, 'power': 24.0, 'mod_type': 'QPSK', 'evm': 6.8, 'aclr_plus1': -38, 'aclr_minus1': -35, 'ccdf': 0.08, 'evm_image_path': 'evm_images\\mock_evm.png', 'status': 'FAIL', 'llm_analysis': '{\n    "root_cause": "The test failed due to the status being marked as FAIL.",\n    "adjust_params": {\n        "param1": "Check the test parameters and ensure they are correctly set.",\n        "param2": "Verify the test environment and equipment for any issues."\n    },\n    "confidence": 0.8\n}', 'fronthaul_type': 'CPRI10G', 'order_no': 1000, 'comment': ''}
+EVM Image Saved: evm_images\mock_evm.png
+
+
+2025-11-24 06:03:35 - INFO - Test Sequence Completed. Total Tests: 1
+2025-11-24 06:03:35 - INFO - Mock test mode disabled

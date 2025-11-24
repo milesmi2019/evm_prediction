@@ -1,0 +1,2 @@
+timestamp,serial_no,product_type,fronthaul_type,order_no,test_type,status,retries_used,freq_mhz,power_dbm,evm,aclr_plus1,aclr_minus1,ccdf,evm_image_path,comment
+2025-11-24T01:41:13.253252,10000,blade20_35,CPRI10G,1000,TX,FAIL,3,3500,24.0,6.8,-38,-35,0.08,evm_images\mock_evm.png,
